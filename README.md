@@ -2,7 +2,7 @@
 
 Forecasts daily sales six weeks ahead for 1,115 retail stores. Three approaches are compared in an honest backtest, and an app lets you explore the forecast for any store.
 
-**Live demo:** _coming soon_
+**Live demo:** [Open the app](https://predicting-future-sales-cx9jb26tevsfvctaubi9qt.streamlit.app/)
 
 ## Business problem
 

@@ -1,0 +1,33 @@
+{
+  "cutoff": "2015-06-19",
+  "holdout": "2015-06-20 to 2015-07-31",
+  "stores": 1115,
+  "holdout_store_days": 40282,
+  "daily": {
+    "Baseline (12-week store/weekday/promo average)": {
+      "MAE": 771.33,
+      "MAPE": 11.78,
+      "RMSPE": 15.68
+    },
+    "Prophet (per store)": {
+      "MAE": 754.83,
+      "MAPE": 11.15,
+      "RMSPE": 15.2
+    },
+    "Gradient boosting (all stores)": {
+      "MAE": 615.49,
+      "MAPE": 9.33,
+      "RMSPE": 13.1
+    }
+  },
+  "weekly_store_MAPE": {
+    "Baseline (12-week store/weekday/promo average)": 8.13,
+    "Prophet (per store)": 7.58,
+    "Gradient boosting (all stores)": 6.19
+  },
+  "stores_where_model_is_best": {
+    "Gradient boosting (all stores)": 823,
+    "Prophet (per store)": 199,
+    "Baseline (12-week store/weekday/promo average)": 93
+  }
+}

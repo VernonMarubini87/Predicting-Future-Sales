@@ -1,214 +1,88 @@
-**Sales Forecasting Project - Predictive Analytics for Retail**
+# 📈 Store Sales Forecasting: Rossmann
 
+Forecasts daily sales six weeks ahead for 1,115 retail stores. Three approaches are compared in an honest backtest, and an app lets you explore the forecast for any store.
 
-**📋 Project Overview** 
-This project focuses on developing predictive models to forecast future daily sales for a retail company with 1,115 stores. By leveraging historical sales data and external factors like promotions, holidays, and competition, we aim to build accurate forecasting models to help the company optimize inventory, staffing, and promotional strategies.
+**Live demo:** _coming soon_
 
+## Business problem
 
-**🎯 Business Objective** 
-To develop machine learning models that can accurately predict daily sales for each store, enabling data-driven decision making for:
+Store managers need to know how much each store will sell over the next six weeks so they can plan **stock, staffing and promotions**. A forecast is only useful if it beats what a manager could work out from recent averages, so every model here is measured against that baseline.
 
-1.	Inventory management
+## Results
 
-2.	Staff scheduling
+All models were trained on sales up to **19 June 2015** and asked to forecast **20 June to 31 July 2015**: 40,282 store-days they never saw.
 
-3.	Promotional planning
+| Model | Daily error (MAPE) | Avg miss per day | RMSPE* | Best model for |
+|---|---|---|---|---|
+| Baseline: store's 12-week weekday and promo average | 11.8% | EUR 771 | 15.7% | 93 stores |
+| Prophet: one model per store | 11.2% | EUR 755 | 15.2% | 199 stores |
+| **Gradient boosting: one model across all stores** | **9.3%** | **EUR 615** | **13.1%** | **823 stores** |
 
-4.	Revenue forecasting
+<sub>*RMSPE is the official Kaggle competition metric.</sub>
 
+- **Gradient boosting cuts the forecast error by 21%** against the baseline.
+- **Weekly, which is what managers plan with**, it misses each store's sales by about **6%** on average.
+- **Prophet barely beats the baseline.** With about 2.5 years of history per store, it can't learn as much as one model that learns from all stores at once.
 
-**📊 Dataset Description**
+![Weekly forecast vs actual](reports/figures/total_forecast_vs_actual.png)
 
-Primary Datasets: Sales Training Data (train.csv) - 1,017,209 records
+The baseline over-forecasts every non-promo week. Gradient boosting follows the alternating promo pattern closely.
 
-•	Store information and daily sales metrics
+## Key insights from the data
 
-•	Covers dates from 2013-01-01 to 2015-07-31
+- **Promotions are the biggest lever:** promo days sell **39% more** on average (EUR 8,229 vs EUR 5,930).
+- **Monday is the strongest regular trading day**, and **December the strongest month**.
+- **Store type b** sells far more per day than the other types (about EUR 10,200 vs EUR 6,900).
 
-Key variables: Store ID, Date, Sales, Customers, Promo status, Holiday indicators
+![Promo lift by weekday](reports/figures/promo_by_weekday.png)
 
-•	Store Information Data (store.csv) - 1,115 records
+## How it works
 
-•	Static store attributes
+- **Honest backtest:** the last six weeks are held out. Store averages used as model features are calculated from training data only.
+- **Closed days are excluded** from training and scoring, since a closed store's sales are known to be zero.
+- **Missing competitor distance** means no nearby competitor, so it's filled with a large distance, not the average.
+- **Promotions and holidays are treated as known in advance**, as they are in a retail planning calendar.
+- **Gradient boosting features:** calendar (weekday, month, week), promo, holidays, store type, assortment, competition distance and age, Promo2 timing, and store profiles (average sales, weekday pattern, promo lift).
 
-Key variables: Store Type, Assortment level, Competition distance, Promo history
+## Project structure
 
-Key Variables: Target: Sales (daily sales in Euros)
+```
+├── app.py                     # Streamlit app: pick a store, compare forecasts with actuals
+├── forecasting.py             # data preparation, metrics and the three models
+├── backtest.py                # runs the 6-week backtest for all stores and saves results
+├── sales_forecasting.ipynb    # walkthrough: data quality, EDA, backtest, findings
+├── app_data/forecasts.parquet # backtest results used by the app
+├── reports/
+│   ├── metrics.json           # overall results
+│   ├── store_metrics.csv      # error for every store and model
+│   └── figures/               # charts used in this README
+├── requirements.txt         # app only
+└── requirements-dev.txt     # full analysis (adds Prophet, scikit-learn)
+```
 
-Predictors:
+## Run it locally
 
-Temporal: DayOfWeek, Month, Year, Holidays
+1. Download `train.csv` and `store.csv` from [Rossmann Store Sales on Kaggle](https://www.kaggle.com/competitions/rossmann-store-sales/data) into a `data/` folder. The raw data isn't included under Kaggle's competition rules.
+2. Run:
 
-Store attributes: StoreType, Assortment
+```bash
+pip install -r requirements-dev.txt   # everything, including Prophet
+python backtest.py                    # about 2 minutes; regenerates reports/ and app_data/
+streamlit run app.py                  # the app only needs app_data/ and reports/
+```
 
-Promotional: Promo, Promo2
+`requirements.txt` holds only what the app needs, which keeps the Streamlit Cloud deployment light.
 
-Competition: CompetitionDistance
+## Next steps
 
-Traffic: Number of Customers
+- Add prediction intervals so managers can see a best and worst case.
+- Retrain weekly and track forecast error by store to catch drift early.
+- Use the model to estimate a promotion's lift before committing to it.
 
+## Tech stack
 
-**🔍 Exploratory Data Analysis Findings**
+Python · pandas · scikit-learn (HistGradientBoosting) · Prophet · matplotlib · Altair · Streamlit
 
+## Author
 
-**📈 Sales Distribution: Average daily sales: €6,956 (open stores only)**
-
-•	Sales range: €0 - €41,551 per day
-
-•	Average customers: 763 per day
-
-•	Maximum customers: 7,388 (outlier)
-
-
-**🏪 Store Operations:**
-
-•	Open rate: 83% of days
-
-•	Promo participation: 45% of open days have Promo1
-
-•	Promo2 participation: 51% of stores participate in ongoing promotions
-
-
-**🗓️ Temporal Patterns:**
-
-•	Weekly pattern: Highest sales on Sundays (Day 7), lowest on Mondays
-
-•	Monthly pattern: Peaks around December (holiday season)
-
-•	Daily pattern: Higher sales at month beginnings and ends
-
-
-**🏬 Store Type Analysis:**
-
-•	Store types show different sales patterns over time
-
-•	Type 'd' stores generally show higher volatility in sales
-
-
-**📊 Correlation Insights:**
-
-•	Strongest predictor: Number of Customers (0.82 correlation with Sales)
-
-•	Promo effect: Positive correlation (0.37) with sales
-
-•	Day of week: Negative correlation (-0.18) - weekends have lower sales volume
-
-
-**🧹 Data Cleaning & Preparation**
-
-•	Key Steps: Filtered closed stores: Removed 172,817 records where stores were closed
-
-Handled missing values:
-
-•	Filled CompetitionDistance with mean (5,404 meters)
-
-•	Replaced NaN in competition/promo columns with 0
-
-Feature engineering:
-
-•	Extracted Year, Month, Day from Date column
-
-•	Created holiday dataframes for modeling
-
-
-**🤖 Modeling Approaches**
-
-1. Facebook Prophet Model
-
-•	Purpose: Time series forecasting with seasonality and holiday effects
-
-•	Implementation: Store-specific forecasting
-
-•	Features included: School holidays, state holidays
-
-•	Capabilities: 60-90 day forecasts with uncertainty intervals
-
-2. Key Model Insights:
-
-•	Store 10 Analysis: Clear weekly and yearly seasonality patterns
-
-•	Holiday Impact: School holidays significantly affect sales patterns
-
-•	Forecast Visualization: Provides intuitive trend, seasonality, and holiday components
-
-
-**📊 Key Business Insights**
-
-•	Promotional Impact: Promo1 effectiveness: Clear positive impact on both sales and customer count
-
-•	Promo participation: About half of stores participate in ongoing promotions
-
-•	Competition Analysis: Average distance to competitor: 5.4 km
-
-•	Some stores have competitors as close as 20 meters
-
-•	Distance correlation: Weak negative correlation with sales (-0.036)
-
-•	Customer Behavior: Strong correlation between customer count and sales (0.82)
-
-•	Peak shopping: End and beginning of months show highest traffic
-
-•	Weekly pattern: Consistent weekly cycle across all stores
-
-
-**🚀 Technical Implementation**
-
-•	Libraries Used: Data manipulation: Pandas, NumPy
-
-•	Visualization: Matplotlib, Seaborn, Plotly
-
-•	Forecasting: Facebook Prophet
-
-•	Environment: Python with Jupyter Notebook
-
-•	Modeling Pipeline: Data loading and inspection
-
-•	Data cleaning and preprocessing
-
-•	Exploratory data analysis
-
-•	Feature engineering
-
-•	Model training and evaluation
-
-•	Forecast generation and visualization
-
-
-**📈 Model Performance & Applications**
-
-•	Strengths: Store-specific forecasting for personalized predictions
-
-•	Holiday integration for accurate seasonal predictions
-
-•	Uncertainty quantification with confidence intervals
-
-•	Interpretable components (trend, seasonality, holidays)
-
-•	Business Applications: Inventory optimization: Predict demand to reduce stockouts/overstock
-
-•	Staff scheduling: Forecast busy periods for optimal staffing
-
-•	Promotional planning: Time promotions for maximum impact
-
-•	Revenue forecasting: Predict quarterly/annual performance
-
-
-**🔮 Future Improvements**
-
-•	Potential Enhancements: Additional models: XGBoost, LSTM for comparative analysis
-
-•	External factors: Weather data, economic indicators
-
-•	Ensemble methods: Combine multiple models for improved accuracy
-
-•	Real-time forecasting: Implement streaming predictions
-
-•	Automated reporting: Dashboard integration for business users
-
-
-
-**🎯 Conclusion**
-
-This project successfully demonstrates how historical retail data can be leveraged to build predictive models for sales forecasting. The Facebook Prophet model provides interpretable forecasts with built-in holiday and seasonality handling, making it particularly suitable for retail applications with clear temporal patterns.
-
-The insights generated can significantly improve business decision-making processes, particularly in inventory management, staffing optimization, and promotional strategy development.
+**Vernon Marubini**: Data Analyst & Data Scientist · [Portfolio](https://vernonmarubini87.github.io) · [LinkedIn](https://www.linkedin.com/in/vernon-marubini-04321a20/)
